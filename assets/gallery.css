@@ -1,23 +1,12 @@
 [data-gallery] [hidden] { display: none !important; }
 
-.gallery-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-  flex-wrap: wrap;
-  margin-bottom: 15px;
-  color: var(--muted);
-  font-size: .9rem;
-}
-
 .gallery-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .gallery-toggle, .gallery-playback, .gallery-controls button {
   min-height: 44px;
   padding: 8px 16px;
-  border: 1px solid #a59e8c;
-  border-radius: 6px;
+  border: 1px solid #b6b5a5;
+  border-radius: 4px;
   background: transparent;
   color: var(--accent);
   font: inherit;
@@ -25,23 +14,25 @@
   cursor: pointer;
 }
 
-.gallery-toggle:hover, .gallery-playback:hover, .gallery-controls button:hover { background: #fffbf1; }
-.gallery-toggle[aria-pressed="true"], .gallery-playback[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gallery-playback:hover, .gallery-controls button:hover { background: #fffbf1; }
+.gallery-toggle, .gallery-playback[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gallery-toggle:hover { background: #183826; }
 .is-gallery .project-grid { display: none; }
 
 .gallery-room {
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  border: 1px solid #ddd3be;
-  border-radius: 15px;
-  background: #f6edd9;
+  border: 1px solid #d5ccba;
+  border-radius: 8px;
+  background: #f4ecd9;
+  box-shadow: 0 16px 32px -28px #4e3b25a0;
 }
 
 .gallery-viewport {
   position: relative;
   min-height: 440px;
-  height: min(70svh, 670px);
+  height: min(66svh, 660px);
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
@@ -59,11 +50,11 @@
   left: 50%;
   width: 172px;
   height: 215px;
-  padding: 6px;
-  border: 1px solid #79593e;
+  padding: 7px;
+  border: 1px solid #795b40;
   border-radius: 1px;
-  background: linear-gradient(145deg, #d3b48c, #a4815f 50%, #cfb087);
-  box-shadow: 2px 4px 6px #4b362c42, 1px 1px 0 #fff7dd inset;
+  background: linear-gradient(145deg, #d7bc98, #a9835e 53%, #ceb18a);
+  box-shadow: 3px 6px 10px #4b362c36, 1px 1px 0 #fff7dd inset;
   transform-origin: 0 0;
   backface-visibility: hidden;
   color: #272a22;
@@ -132,14 +123,28 @@
   justify-content: space-between;
   align-items: end;
   gap: 12px 20px;
-  padding: clamp(12px, 3vw, 30px);
-  background: linear-gradient(0deg, #efe1c8 5%, #f4e8d4de 54%, transparent);
+  padding: clamp(12px, 2.7vw, 34px);
+  background: linear-gradient(0deg, #f0e4cd 0%, #f2e7d1e8 32%, transparent 100%);
   pointer-events: none;
 }
 
 .gallery-caption { min-width: 0; }
 .gallery-title { margin-top: 3px; font-size: clamp(1.25rem, 3.3vw, 2.8rem); letter-spacing: -.045em; }
-.gallery-read { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; pointer-events: auto; }
+.gallery-read {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  padding-inline: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fffdf5;
+  font-weight: 690;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.gallery-read:hover { background: #183826; }
 .gallery-controls { display: flex; align-items: center; gap: 7px; pointer-events: auto; }
 .gallery-controls button { background: #fff8ebd9; min-width: 44px; padding-inline: 10px; }
 .gallery-controls button[data-gallery-step] { font-size: 1.35rem; line-height: 1; }
@@ -148,7 +153,9 @@
 .gallery-return { white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .gallery-viewport { min-height: 390px; height: min(68svh, 500px); }
+  .gallery-viewport { min-height: 360px; height: min(64svh, 500px); }
+  .gallery-modes { gap: 6px; }
+  .gallery-modes button { padding-inline: 10px; font-size: .86rem; }
   .gallery-hud { flex-wrap: wrap; }
   .gallery-title { font-size: clamp(1.2rem, 5vw, 1.9rem); }
   .gallery-caption .eyebrow { font-size: .74rem; }
@@ -157,7 +164,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 
-  .gallery-frame[aria-pressed="true"] > .cover,
+  .gallery-frame[aria-pressed="true"] > :is(.cover, .gallery-study),
   .case > .cover {
     view-transition-name: portfolio-cover;
   }

@@ -7,7 +7,7 @@ const context = canvas.getContext("2d");
 const tools = gallery.querySelector("[data-gallery-tools]");
 const toggle = tools.querySelector(".gallery-toggle");
 const playback = tools.querySelector(".gallery-playback");
-const help = tools.querySelector("p");
+const help = gallery.querySelector("#gallery-help");
 const controls = room.querySelector(".gallery-controls");
 const [previous, next] = controls.querySelectorAll("[data-gallery-step]");
 const returnButton = controls.querySelector(".gallery-return");
@@ -48,6 +48,7 @@ const radius = loopLength / (2 * Math.PI);
 const travelSpeed = 84;
 const halfWidth = 242;
 const frameHeight = 155;
+const framePanelHeight = 215;
 const mesh = [];
 const near = 42;
 
@@ -79,12 +80,12 @@ function buildRoom() {
   for (let start = 0; start < loopLength; start += segmentLength) {
     const end = start + segmentLength;
     const planes = [];
-    band(planes, start, end, -halfWidth, halfWidth, 0, 0, "#e8d6ba");
+    band(planes, start, end, -halfWidth, halfWidth, 0, 0, "#e7d8bd");
     for (const side of [-1, 1]) {
       const wall = side * halfWidth;
-      band(planes, start, end, wall, wall, 0, 10, "#d5c0a2");
-      band(planes, start, end, wall, wall, 10, 330, side === -1 ? "#faf2e3" : "#f2e6d0");
-      band(planes, start, end, wall, wall, 330, 344, "#e8d7bb");
+      band(planes, start, end, wall, wall, 0, 8, "#d4c2a5");
+      band(planes, start, end, wall, wall, 8, 330, side === -1 ? "#fbf5e9" : "#f5ebd8");
+      band(planes, start, end, wall, wall, 330, 339, "#e7d9c0");
     }
     mesh.push({ angle: (start + segmentLength / 2) / radius, planes });
   }
@@ -135,6 +136,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   buildRoom();
   let distance = 0;
   let selected = null;
+  let roamOrigin = 0;
   let current = -1;
   let camera = roamingCamera(0);
   let animation = 0;
@@ -142,6 +144,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   let width = 1;
   let height = 1;
   let focalLength = 300;
+  let roomLight;
   let pointer;
   let suppressClick = false;
   let inView = false;
@@ -160,8 +163,9 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   function targetCamera() {
     if (selected === null) return roamingCamera(distance);
     const frame = frames[selected];
-    const offset = width < 600 ? 57 : -28;
-    const point = passage(frame.distance - 29, frame.side * offset, 158);
+    const depth = Math.max(128, Math.min(410, focalLength * framePanelHeight / (height * .68)));
+    const offset = frame.side * (halfWidth - 3 - depth);
+    const point = passage(frame.distance, offset, frameHeight);
     const yaw = Math.atan2(frame.point.x - point.x, frame.point.z - point.z);
     return { ...point, yaw };
   }
@@ -186,7 +190,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   }
 
   function paintRoom(sin, cos) {
-    context.fillStyle = "#f6edda";
+    context.fillStyle = "#f5eee0";
     context.fillRect(0, 0, width, height);
     const position = Math.atan2(camera.z, radius - camera.x);
     const planes = [];
@@ -217,10 +221,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
       context.stroke();
     });
 
-    const light = context.createRadialGradient(width * .52, height * .34, 0, width * .52, height * .34, Math.max(width, height) * .81);
-    light.addColorStop(0, "#fff9eb2b");
-    light.addColorStop(1, "#8c694224");
-    context.fillStyle = light;
+    context.fillStyle = roomLight;
     context.fillRect(0, 0, width, height);
   }
 
@@ -292,6 +293,10 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     canvas.height = Math.round(height * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
     walls.style.perspective = `${focalLength}px`;
+    roomLight = context.createRadialGradient(width * .50, height * .26, 0, width * .50, height * .26, Math.max(width, height) * .83);
+    roomLight.addColorStop(0, "#fff9e940");
+    roomLight.addColorStop(.62, "#fff8e612");
+    roomLight.addColorStop(1, "#84664027");
     scheduleDraw();
   }
 
@@ -318,8 +323,10 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     readLink.hidden = selected === null;
     returnButton.hidden = selected === null;
     help.textContent = selected === null
-      ? (reducedMotion.matches ? "滚动或拖动浏览，点击画框聚焦。" : "展廊自动循环，鼠标移入暂停。点击画框聚焦。")
-      : "再次点击画框进入案例，按 Esc 返回漫游。";
+      ? (reducedMotion.matches
+        ? "滚动、滑动或拖动浏览，点击画框聚焦。"
+        : "自动循环漫游，悬停即暂停。也可滑动或拖动浏览，点击画框聚焦。")
+      : "再次点击画框或选择「查看案例」。按 Esc 回到原来的浏览位置。";
     syncCaption();
     scheduleDraw();
   }
@@ -337,10 +344,18 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     move((slot() + change) * spacing);
   }
 
+  function returnToRoam() {
+    viewport.focus({ preventScroll: true });
+    move(roamOrigin);
+  }
+
   function focusExhibit(index) {
     if (selected === index) {
       location.assign(frames[index].project.href);
       return;
+    }
+    if (selected === null) {
+      roamOrigin = wrap(Math.atan2(camera.z, radius - camera.x) * radius);
     }
     distance = index * spacing;
     select(index);
@@ -348,7 +363,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
 
   function setGallery(enabled) {
     gallery.classList.toggle("is-gallery", enabled);
-    toggle.setAttribute("aria-pressed", enabled);
+    toggle.textContent = enabled ? "切换网格" : "返回展廊";
     room.hidden = !enabled;
     playback.hidden = !enabled || reducedMotion.matches;
     mouseInside = matchMedia("(any-hover: hover)").matches && room.matches(":hover");
@@ -356,6 +371,10 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
       select(selected);
       resize();
     } else {
+      if (selected !== null) {
+        move(roamOrigin);
+        camera = roamingCamera(distance);
+      }
       help.textContent = "选择一件作品阅读案例。";
     }
   }
@@ -410,8 +429,8 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
 
   room.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && selected !== null) {
-      viewport.focus({ preventScroll: true });
-      move(distance);
+      event.preventDefault();
+      returnToRoam();
     } else if (viewport.contains(event.target) && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       event.preventDefault();
       if (event.key === "Home") step(-current);
@@ -421,10 +440,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   });
   previous.addEventListener("click", () => step(-1));
   next.addEventListener("click", () => step(1));
-  returnButton.addEventListener("click", () => {
-    viewport.focus({ preventScroll: true });
-    move(distance);
-  });
+  returnButton.addEventListener("click", returnToRoam);
   room.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse") {
       mouseInside = true;
@@ -458,5 +474,6 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   new ResizeObserver(resize).observe(viewport);
 
   tools.hidden = false;
+  help.hidden = false;
   setGallery(!reducedMotion.matches);
 }
