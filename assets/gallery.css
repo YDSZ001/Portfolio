@@ -11,7 +11,9 @@
   font-size: .9rem;
 }
 
-.gallery-toggle, .gallery-controls button {
+.gallery-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.gallery-toggle, .gallery-playback, .gallery-controls button {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid #a59e8c;
@@ -23,8 +25,8 @@
   cursor: pointer;
 }
 
-.gallery-toggle:hover, .gallery-controls button:hover { background: #fffbf1; }
-.gallery-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gallery-toggle:hover, .gallery-playback:hover, .gallery-controls button:hover { background: #fffbf1; }
+.gallery-toggle[aria-pressed="true"], .gallery-playback[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .is-gallery .project-grid { display: none; }
 
 .gallery-room {

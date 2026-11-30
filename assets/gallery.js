@@ -5,7 +5,8 @@ const walls = room.querySelector(".gallery-walls");
 const canvas = room.querySelector("canvas");
 const context = canvas.getContext("2d");
 const tools = gallery.querySelector("[data-gallery-tools]");
-const toggle = tools.querySelector("button");
+const toggle = tools.querySelector(".gallery-toggle");
+const playback = tools.querySelector(".gallery-playback");
 const help = tools.querySelector("p");
 const controls = room.querySelector(".gallery-controls");
 const [previous, next] = controls.querySelectorAll("[data-gallery-step]");
@@ -38,11 +39,21 @@ const exhibits = projects.flatMap((project) => {
   return [{ project, title: project.title }, ...studies.map(([title, steps]) => ({ project, title, steps }))];
 });
 
-const radius = 1380;
+const spacing = 242;
+const patternLength = spacing * exhibits.length;
+const minimumRepeats = Math.ceil(6900 / Math.max(patternLength, spacing));
+const repeats = exhibits.length % 2 && minimumRepeats % 2 ? minimumRepeats + 1 : minimumRepeats;
+const loopLength = patternLength * repeats;
+const radius = loopLength / (2 * Math.PI);
+const travelSpeed = 84;
 const halfWidth = 242;
 const frameHeight = 155;
 const mesh = [];
 const near = 42;
+
+function wrap(value, length = loopLength) {
+  return ((value % length) + length) % length;
+}
 
 function passage(distance, offset = 0, height = 0) {
   const angle = distance / radius;
@@ -53,8 +64,8 @@ function passage(distance, offset = 0, height = 0) {
   };
 }
 
-function band(from, to, left, right, lower, upper, color) {
-  mesh.push({
+function band(section, from, to, left, right, lower, upper, color) {
+  section.push({
     color,
     points: [
       passage(from, left, lower), passage(to, left, lower),
@@ -63,16 +74,19 @@ function band(from, to, left, right, lower, upper, color) {
   });
 }
 
-function buildRoom(length) {
-  for (let start = -490; start < length + 1500; start += 70) {
-    const end = start + 70;
-    band(start, end, -halfWidth, halfWidth, 0, 0, "#e8d6ba");
+function buildRoom() {
+  const segmentLength = spacing / 4;
+  for (let start = 0; start < loopLength; start += segmentLength) {
+    const end = start + segmentLength;
+    const planes = [];
+    band(planes, start, end, -halfWidth, halfWidth, 0, 0, "#e8d6ba");
     for (const side of [-1, 1]) {
       const wall = side * halfWidth;
-      band(start, end, wall, wall, 0, 10, "#d5c0a2");
-      band(start, end, wall, wall, 10, 330, side === -1 ? "#faf2e3" : "#f2e6d0");
-      band(start, end, wall, wall, 330, 344, "#e8d7bb");
+      band(planes, start, end, wall, wall, 0, 10, "#d5c0a2");
+      band(planes, start, end, wall, wall, 10, 330, side === -1 ? "#faf2e3" : "#f2e6d0");
+      band(planes, start, end, wall, wall, 330, 344, "#e8d7bb");
     }
+    mesh.push({ angle: (start + segmentLength / 2) / radius, planes });
   }
 }
 
@@ -96,8 +110,10 @@ function makeStudy(exhibit) {
 }
 
 if (context && exhibits.length && typeof ResizeObserver === "function") {
-  const frames = exhibits.map((exhibit, index) => {
-    const distance = 330 + index * 242;
+  const frameCount = exhibits.length * repeats;
+  const frames = Array.from({ length: frameCount }, (_, index) => {
+    const exhibit = exhibits[index % exhibits.length];
+    const distance = wrap(330 + index * spacing);
     const side = index % 2 ? 1 : -1;
     const button = document.createElement("button");
     button.type = "button";
@@ -116,8 +132,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     return { ...exhibit, distance, side, button, point: passage(distance, side * (halfWidth - 3), frameHeight) };
   });
 
-  const maxDistance = frames.at(-1).distance - 300;
-  buildRoom(maxDistance);
+  buildRoom();
   let distance = 0;
   let selected = null;
   let current = -1;
@@ -129,6 +144,14 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   let focalLength = 300;
   let pointer;
   let suppressClick = false;
+  let inView = false;
+  let mouseInside = false;
+  let userPaused = false;
+
+  function canAutoplay() {
+    return inView && !document.hidden && !mouseInside && !userPaused && !pointer &&
+      selected === null && !reducedMotion.matches && !room.querySelector(":focus-visible");
+  }
 
   function roamingCamera(position) {
     return { ...passage(position, 0, 156), yaw: position / radius + .075 };
@@ -165,11 +188,18 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   function paintRoom(sin, cos) {
     context.fillStyle = "#f6edda";
     context.fillRect(0, 0, width, height);
-    const planes = mesh.map((plane) => {
-      const points = clipNear(plane.points.map((point) => cameraPoint(point, sin, cos)));
-      const depth = points.reduce((sum, point) => sum + point.z, 0) / points.length;
-      return { points, depth, color: plane.color };
-    }).filter((plane) => plane.points.length >= 3).sort((a, b) => b.depth - a.depth);
+    const position = Math.atan2(camera.z, radius - camera.x);
+    const planes = [];
+    for (const segment of mesh) {
+      if (Math.cos(segment.angle - position) < -.1) continue;
+      for (const plane of segment.planes) {
+        const points = clipNear(plane.points.map((point) => cameraPoint(point, sin, cos)));
+        if (points.length < 3) continue;
+        const depth = points.reduce((sum, point) => sum + point.z, 0) / points.length;
+        planes.push({ points, depth, color: plane.color });
+      }
+    }
+    planes.sort((a, b) => b.depth - a.depth);
 
     planes.forEach(({ points, color }) => {
       context.beginPath();
@@ -194,11 +224,20 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     context.fillRect(0, 0, width, height);
   }
 
+  function behindInnerWall(point) {
+    const x = camera.x - radius;
+    const z = camera.z;
+    const dx = point.x - camera.x;
+    const dz = point.z - camera.z;
+    const along = Math.max(0, Math.min(1, -(x * dx + z * dz) / (dx * dx + dz * dz)));
+    return (x + dx * along) ** 2 + (z + dz * along) ** 2 < (radius - halfWidth + 1) ** 2;
+  }
+
   function paintFrames(sin, cos) {
     frames.forEach((frame) => {
       const point = cameraPoint(frame.point, sin, cos);
       const projectedX = point.x * focalLength / point.z;
-      const visible = point.z > 75 && Math.abs(projectedX) < width * .5 + 160;
+      const visible = point.z > 75 && Math.abs(projectedX) < width * .5 + 160 && !behindInnerWall(frame.point);
       frame.button.hidden = !visible;
       frame.button.tabIndex = visible && Math.abs(projectedX) < width * .5 ? 0 : -1;
       if (!visible) return;
@@ -223,11 +262,19 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
       camera[key] += done ? error : error * eased;
       moving ||= !done;
     }
+    const autoplays = canAutoplay();
+    const live = autoplays ? "off" : "polite";
+    if (caption.getAttribute("aria-live") !== live) caption.setAttribute("aria-live", live);
+    if (autoplays && !moving) {
+      distance = wrap(distance + travelSpeed * delta / 1000);
+      camera = roamingCamera(distance);
+      syncCaption();
+    }
     const sin = Math.sin(camera.yaw);
     const cos = Math.cos(camera.yaw);
     paintRoom(sin, cos);
     paintFrames(sin, cos);
-    if (moving && !reducedMotion.matches) scheduleDraw();
+    if (autoplays || (moving && !reducedMotion.matches)) scheduleDraw();
     else lastTime = 0;
   }
 
@@ -248,35 +295,46 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     scheduleDraw();
   }
 
-  function syncInterface() {
-    const index = selected ?? Math.max(0, Math.min(frames.length - 1, Math.round(distance / 242)));
-    if (current !== index) {
-      current = index;
-      caption.querySelector(".gallery-type").textContent = frames[index].project.type;
-      caption.querySelector(".gallery-title").textContent = frames[index].title;
-      counter.textContent = `${index + 1} / ${frames.length}`;
-      previous.setAttribute("aria-disabled", index === 0);
-      next.setAttribute("aria-disabled", index === frames.length - 1);
+  function slot() {
+    return selected ?? Math.round(distance / spacing);
+  }
+
+  function syncCaption() {
+    const index = wrap(slot(), exhibits.length);
+    if (current === index) return;
+    current = index;
+    caption.querySelector(".gallery-type").textContent = exhibits[index].project.type;
+    caption.querySelector(".gallery-title").textContent = exhibits[index].title;
+    counter.textContent = `${index + 1} / ${exhibits.length}`;
+  }
+
+  function select(index) {
+    if (selected !== null) frames[selected].button.setAttribute("aria-pressed", "false");
+    selected = index;
+    if (selected !== null) {
+      frames[selected].button.setAttribute("aria-pressed", "true");
+      readLink.href = frames[selected].project.href;
     }
     readLink.hidden = selected === null;
     returnButton.hidden = selected === null;
-    if (selected !== null) readLink.href = frames[index].project.href;
-    frames.forEach((frame, frameIndex) => frame.button.setAttribute("aria-pressed", selected === frameIndex));
     help.textContent = selected === null
-      ? "滚动、滑动或拖动前进，点击画框聚焦。"
+      ? (reducedMotion.matches ? "滚动或拖动浏览，点击画框聚焦。" : "展廊自动循环，鼠标移入暂停。点击画框聚焦。")
       : "再次点击画框进入案例，按 Esc 返回漫游。";
-  }
-
-  function move(position) {
-    selected = null;
-    distance = Math.min(maxDistance, Math.max(0, position));
-    syncInterface();
+    syncCaption();
     scheduleDraw();
   }
 
+  function move(position) {
+    distance = wrap(position);
+    if (selected !== null) select(null);
+    else {
+      syncCaption();
+      scheduleDraw();
+    }
+  }
+
   function step(change) {
-    const index = Math.min(frames.length - 1, Math.max(0, current + change));
-    if (index !== current) move(index * 242);
+    move((slot() + change) * spacing);
   }
 
   function focusExhibit(index) {
@@ -284,18 +342,18 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
       location.assign(frames[index].project.href);
       return;
     }
-    selected = index;
-    distance = Math.min(maxDistance, index * 242);
-    syncInterface();
-    scheduleDraw();
+    distance = index * spacing;
+    select(index);
   }
 
   function setGallery(enabled) {
     gallery.classList.toggle("is-gallery", enabled);
     toggle.setAttribute("aria-pressed", enabled);
     room.hidden = !enabled;
+    playback.hidden = !enabled || reducedMotion.matches;
+    mouseInside = matchMedia("(any-hover: hover)").matches && room.matches(":hover");
     if (enabled) {
-      syncInterface();
+      select(selected);
       resize();
     } else {
       help.textContent = "选择一件作品阅读案例。";
@@ -311,7 +369,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   viewport.addEventListener("wheel", (event) => {
     if (!event.cancelable || event.ctrlKey || pointer?.dragging) return;
     const change = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (!change || (selected === null && ((change < 0 && distance === 0) || (change > 0 && distance === maxDistance)))) return;
+    if (!change) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 280 : 1;
     move(distance + change * unit * .8);
@@ -340,6 +398,7 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
     suppressClick = pointer.dragging;
     pointer = undefined;
     viewport.classList.remove("is-dragging");
+    scheduleDraw();
   }
 
   viewport.addEventListener("pointerup", endDrag);
@@ -355,7 +414,8 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
       move(distance);
     } else if (viewport.contains(event.target) && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       event.preventDefault();
-      if (event.key === "Home" || event.key === "End") move(event.key === "Home" ? 0 : maxDistance);
+      if (event.key === "Home") step(-current);
+      else if (event.key === "End") step(exhibits.length - 1 - current);
       else step(event.key === "ArrowRight" ? 1 : -1);
     }
   });
@@ -364,6 +424,34 @@ if (context && exhibits.length && typeof ResizeObserver === "function") {
   returnButton.addEventListener("click", () => {
     viewport.focus({ preventScroll: true });
     move(distance);
+  });
+  room.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") {
+      mouseInside = true;
+      scheduleDraw();
+    }
+  });
+  room.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse") {
+      mouseInside = false;
+      scheduleDraw();
+    }
+  });
+  room.addEventListener("focusin", scheduleDraw);
+  room.addEventListener("focusout", scheduleDraw);
+  document.addEventListener("visibilitychange", scheduleDraw);
+  if (typeof IntersectionObserver === "function") {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= .25;
+      scheduleDraw();
+    }, { threshold: .25 }).observe(room);
+  } else {
+    inView = true;
+  }
+  playback.addEventListener("click", () => {
+    userPaused = !userPaused;
+    playback.setAttribute("aria-pressed", userPaused);
+    scheduleDraw();
   });
   toggle.addEventListener("click", () => setGallery(room.hidden));
   reducedMotion.addEventListener("change", (event) => setGallery(!event.matches));

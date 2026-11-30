@@ -35,7 +35,10 @@
       <div class="section-heading"><h2 id="work-title">精选作品</h2><p>以下两个案例用于演示作品集结构。</p></div>
       <div class="gallery-tools" data-gallery-tools hidden>
         <p id="gallery-help">滚动或拖动前进，点击画框聚焦。</p>
-        <button class="gallery-toggle" type="button" aria-pressed="false" aria-controls="project-gallery">展廊视图</button>
+        <div class="gallery-modes">
+          <button class="gallery-playback" type="button" aria-pressed="false" aria-controls="project-gallery" hidden>暂停自动漫游</button>
+          <button class="gallery-toggle" type="button" aria-pressed="false" aria-controls="project-gallery">展廊视图</button>
+        </div>
       </div>
       <div class="gallery-stage" id="project-gallery">
         <div class="gallery-room" hidden>
@@ -44,7 +47,7 @@
             <div class="gallery-walls"></div>
           </div>
           <div class="gallery-hud">
-            <div class="gallery-caption" aria-live="polite" aria-atomic="true">
+            <div class="gallery-caption" aria-live="off" aria-atomic="true">
               <p class="eyebrow gallery-type"></p>
               <h3 class="gallery-title"></h3>
               <a class="gallery-read text-link" href="projects/flight.html" hidden>进入项目详情</a>
