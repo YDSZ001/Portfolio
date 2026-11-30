@@ -34,42 +34,53 @@
     <section id="work" class="work" data-gallery aria-labelledby="work-title">
       <div class="section-heading"><h2 id="work-title">精选作品</h2><p>以下两个案例用于演示作品集结构。</p></div>
       <div class="gallery-tools" data-gallery-tools hidden>
-        <p id="gallery-help">滚动或左右拖动浏览，点击作品查看案例。</p>
+        <p id="gallery-help">滚动或拖动前进，点击画框聚焦。</p>
         <button class="gallery-toggle" type="button" aria-pressed="false" aria-controls="project-gallery">展廊视图</button>
       </div>
-      <div class="gallery-stage">
-        <div class="gallery-architecture" aria-hidden="true"></div>
-        <div id="project-gallery" class="gallery-viewport" role="region" aria-label="作品浏览" aria-describedby="gallery-help">
-          <div class="project-grid">
-            <article class="project-card">
-              <a href="projects/flight.html" class="project-link">
-                <div class="cover flight" aria-hidden="true">
-                  <div class="mock dashboard">
-                    <div class="mock-header"><b>航拍任务</b><span>任务详情</span></div>
-                    <div class="dashboard-body">
-                      <div class="mock-map"><i></i><i></i><i></i></div>
-                      <div class="mock-panel"><span>进行中</span><b>校园航拍</b><div class="mock-bar"></div><small>检查任务进度</small></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="card-body"><p class="card-type">概念示例 · 用户流程</p><h3>航拍任务管理</h3><p>把任务创建、进度查看和中断恢复串成一条清晰的流程。</p><span class="card-action">阅读案例</span></div>
-              </a>
-            </article>
-            <article class="project-card">
-              <a href="projects/library.html" class="project-link">
-                <div class="cover library" aria-hidden="true">
-                  <div class="mock phone behind"><div class="phone-top"></div><div class="phone-title">我的预约</div><div class="seat-card muted-seat"></div><div class="seat-card muted-seat"></div></div>
-                  <div class="mock phone front"><div class="phone-top"></div><div class="phone-title">选择座位</div><div class="seat-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="phone-button">确认预约</div></div>
-                </div>
-                <div class="card-body"><p class="card-type">概念示例 · 组件与状态</p><h3>图书馆座位预约</h3><p>用一致的组件和状态反馈，让用户看清哪些座位可以预约。</p><span class="card-action">阅读案例</span></div>
-              </a>
-            </article>
+      <div class="gallery-stage" id="project-gallery">
+        <div class="gallery-room" hidden>
+          <div class="gallery-viewport" tabindex="0" role="region" aria-label="三维作品展廊" aria-describedby="gallery-help">
+            <canvas class="gallery-architecture" aria-hidden="true"></canvas>
+            <div class="gallery-walls"></div>
+          </div>
+          <div class="gallery-hud">
+            <div class="gallery-caption" aria-live="polite" aria-atomic="true">
+              <p class="eyebrow gallery-type"></p>
+              <h3 class="gallery-title"></h3>
+              <a class="gallery-read text-link" href="projects/flight.html" hidden>进入项目详情</a>
+            </div>
+            <div class="gallery-controls">
+              <button type="button" data-gallery-step="-1" aria-label="上一件">‹</button>
+              <p class="gallery-count" aria-label="当前位置"></p>
+              <button type="button" data-gallery-step="1" aria-label="下一件">›</button>
+              <button type="button" class="gallery-return" hidden>返回漫游</button>
+            </div>
           </div>
         </div>
-        <div class="gallery-controls" data-gallery-controls hidden>
-          <button type="button" data-gallery-step="-1">上一件</button>
-          <p class="gallery-count" aria-live="polite" aria-atomic="true"></p>
-          <button type="button" data-gallery-step="1">下一件</button>
+        <div class="project-grid">
+          <article class="project-card">
+            <a href="projects/flight.html" class="project-link">
+              <div class="cover flight" aria-hidden="true">
+                <div class="mock dashboard">
+                  <div class="mock-header"><b>航拍任务</b><span>任务详情</span></div>
+                  <div class="dashboard-body">
+                    <div class="mock-map"><i></i><i></i><i></i></div>
+                    <div class="mock-panel"><span>进行中</span><b>校园航拍</b><div class="mock-bar"></div><small>检查任务进度</small></div>
+                  </div>
+                </div>
+              </div>
+              <div class="card-body"><p class="card-type">概念示例 · 用户流程</p><h3>航拍任务管理</h3><p>把任务创建、进度查看和中断恢复串成一条清晰的流程。</p><span class="card-action">阅读案例</span></div>
+            </a>
+          </article>
+          <article class="project-card">
+            <a href="projects/library.html" class="project-link">
+              <div class="cover library" aria-hidden="true">
+                <div class="mock phone behind"><div class="phone-top"></div><div class="phone-title">我的预约</div><div class="seat-card muted-seat"></div><div class="seat-card muted-seat"></div></div>
+                <div class="mock phone front"><div class="phone-top"></div><div class="phone-title">选择座位</div><div class="seat-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="phone-button">确认预约</div></div>
+              </div>
+              <div class="card-body"><p class="card-type">概念示例 · 组件与状态</p><h3>图书馆座位预约</h3><p>用一致的组件和状态反馈，让用户看清哪些座位可以预约。</p><span class="card-action">阅读案例</span></div>
+            </a>
+          </article>
         </div>
       </div>
     </section>
